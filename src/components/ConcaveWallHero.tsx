@@ -129,6 +129,7 @@ function MuseumCardThumb({ project }: { project: Project }) {
 export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }) {
   const sectionRef = useRef<HTMLElement>(null);
   const cameraRigRef = useRef<HTMLDivElement>(null);
+  const mobileRigRef = useRef<HTMLDivElement>(null);
   const [hoveredProject, setHoveredProject] = useState<Project | null>(null);
   const [lockedCol, setLockedCol] = useState<number | null>(null);
 
@@ -185,10 +186,95 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
     };
   }, []);
 
+  // Mobile (< md): 3D Gyroscope tilt (left/right/front/back) + touch parallax fallback
+  useEffect(() => {
+    const section = sectionRef.current;
+    const mobRig = mobileRigRef.current;
+    if (!section || !mobRig) return undefined;
+
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (reduce) return undefined;
+
+    let gyroActive = false;
+
+    const applyTilt = (nx: number, ny: number) => {
+      gsap.to(mobRig, {
+        rotateY: nx * 16,
+        rotateX: ny * -9,
+        x: nx * -24,
+        y: ny * -14,
+        duration: 0.5,
+        ease: 'power2.out',
+        overwrite: 'auto',
+      });
+    };
+
+    const onOrientation = (e: DeviceOrientationEvent) => {
+      if (e.gamma === null && e.beta === null) return;
+      gyroActive = true;
+      const nx = Math.max(-1, Math.min(1, (e.gamma ?? 0) / 28));
+      const ny = Math.max(-1, Math.min(1, ((e.beta ?? 45) - 45) / 28));
+      applyTilt(nx, ny);
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (gyroActive || !e.touches[0]) return;
+      const rect = section.getBoundingClientRect();
+      const nx = ((e.touches[0].clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+      const ny = ((e.touches[0].clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
+      applyTilt(nx, ny);
+    };
+
+    const onTouchEnd = () => {
+      if (gyroActive) return;
+      applyTilt(0, 0);
+    };
+
+    // iOS 13+ requires user-gesture permission for DeviceOrientationEvent
+    let requestedIosPerm = false;
+    const ensureGyroPermission = () => {
+      if (requestedIosPerm) return;
+      requestedIosPerm = true;
+      const req = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> })
+        ?.requestPermission;
+      if (typeof req === 'function') {
+        req()
+          .then((res) => {
+            if (res === 'granted') {
+              window.addEventListener('deviceorientation', onOrientation, { passive: true });
+            }
+          })
+          .catch(() => {});
+      }
+    };
+
+    const hasDirectGyro =
+      typeof DeviceOrientationEvent !== 'undefined' &&
+      typeof (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> })
+        .requestPermission !== 'function';
+
+    if (hasDirectGyro) {
+      window.addEventListener('deviceorientation', onOrientation, { passive: true });
+    } else {
+      section.addEventListener('touchstart', ensureGyroPermission, { passive: true, once: true });
+    }
+
+    section.addEventListener('touchmove', onTouchMove, { passive: true });
+    section.addEventListener('touchend', onTouchEnd, { passive: true });
+
+    return () => {
+      window.removeEventListener('deviceorientation', onOrientation);
+      section.removeEventListener('touchstart', ensureGyroPermission);
+      section.removeEventListener('touchmove', onTouchMove);
+      section.removeEventListener('touchend', onTouchEnd);
+      gsap.killTweensOf(mobRig);
+    };
+  }, []);
+
   return (
     <section
       ref={sectionRef}
-      className="relative flex min-h-[96svh] w-full flex-col items-center justify-center overflow-hidden bg-[#020408] pt-28 pb-20 text-white"
+      className="relative flex min-h-[92svh] md:min-h-[96svh] w-full flex-col items-center justify-end md:justify-center overflow-hidden bg-[#020408] pt-24 pb-12 md:pt-28 md:pb-20 text-white"
     >
       {/* DESKTOP ONLY (md+): ISOLATED 3D STAGE */}
       <div
@@ -314,19 +400,24 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
         className="pointer-events-none absolute inset-x-0 bottom-0 z-[17] h-44 bg-gradient-to-t from-[#000000] via-[#000000]/95 to-transparent"
       />
 
-      {/* MOBILE ONLY (< md): 3-Column Vertical Tunnel Flow passing UNDER the dark headline band!
-          Projects enter from the top, vanish behind the dark text tunnel, and emerge at the bottom */}
+      {/* MOBILE ONLY (< md): 3-Column 3D Tiltable Gallery — brighter & clearer behind compact copy */}
       <div
         className="pointer-events-auto md:hidden absolute inset-0 z-0 overflow-hidden"
         style={{
           isolation: 'isolate',
+          perspective: '840px',
+          perspectiveOrigin: '50% 42%',
           WebkitMaskImage:
-            'linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)',
+            'linear-gradient(to bottom, transparent 0%, black 8%, black 90%, transparent 100%)',
           maskImage:
-            'linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)',
+            'linear-gradient(to bottom, transparent 0%, black 8%, black 90%, transparent 100%)',
         }}
       >
-        <div className="grid h-[120svh] w-full grid-cols-3 gap-2.5 px-2.5 -mt-[10svh]">
+        <div
+          ref={mobileRigRef}
+          style={{ transformStyle: 'preserve-3d' }}
+          className="grid h-[124svh] w-[108%] -ml-[4%] grid-cols-3 gap-2.5 px-2.5 -mt-[12svh] will-change-transform"
+        >
           {[
             { offset: 0, duration: 28 },
             { offset: 2, duration: 34 },
@@ -353,9 +444,9 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
                       key={`mob-v-${colIdx}-${itemIdx}-${project.id}`}
                       to={`/work/${project.id}`}
                       style={{
-                        filter: 'grayscale(0.5) saturate(0.45) brightness(0.52)',
+                        filter: 'grayscale(0.18) saturate(0.82) brightness(0.84)',
                       }}
-                      className="block shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#070d1d] p-[1.5px]"
+                      className="block shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#070d1d] p-[1.5px] shadow-[0_12px_28px_rgba(2,4,8,0.55)]"
                     >
                       <div className="pointer-events-none">
                         <MuseumCardThumb project={project} />
@@ -368,22 +459,21 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
           })}
         </div>
 
-        {/* Top-to-bottom fade matching reference screenshot: projects glow softly across upper half,
-            then fade cleanly to pure black behind the description & full-width stacked buttons */}
+        {/* Softer gradient on top so gallery shines clearly, fading smoothly behind compact bottom copy */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(to_bottom,rgba(2,4,8,0.88)_0%,rgba(2,4,8,0.38)_20%,rgba(2,4,8,0.52)_42%,rgba(2,4,8,0.96)_58%,rgba(0,0,0,1)_72%,rgba(0,0,0,1)_100%)]"
+          className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(to_bottom,rgba(2,4,8,0.65)_0%,rgba(2,4,8,0.12)_18%,rgba(2,4,8,0.22)_44%,rgba(2,4,8,0.84)_62%,rgba(0,0,0,0.97)_78%,rgba(0,0,0,1)_100%)]"
         />
       </div>
 
-      {/* Hero Copy (z-20): Left-aligned native app layout on mobile, centered on desktop */}
+      {/* Hero Copy (z-20): Compact bottom-anchored layout on mobile so gallery stays prominent; centered on desktop */}
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        className="pointer-events-none relative z-20 mx-auto mt-16 md:mt-0 flex w-[min(760px,90%)] flex-col items-start text-left md:items-center md:text-center"
+        className="pointer-events-none relative z-20 mx-auto mt-auto md:mt-0 flex w-[min(760px,91%)] flex-col items-start text-left md:items-center md:text-center"
       >
-        <div className="mb-5 md:mb-6 flex h-7 md:h-8 items-center justify-start md:justify-center">
+        <div className="mb-2.5 md:mb-6 flex h-6 md:h-8 items-center justify-start md:justify-center">
           {hoveredProject ? (
             <div className="inline-flex items-center gap-2 rounded-full border border-[#38bdf8]/45 bg-[#070d1f]/90 px-3.5 py-1 text-xs text-white backdrop-blur-md shadow-lg">
               <span className="font-mono text-[#38bdf8]">{hoveredProject.number}</span>
@@ -393,7 +483,7 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
               <ArrowUpRight className="size-3.5 text-[#38bdf8]" />
             </div>
           ) : (
-            <div className="flex items-center gap-2 font-mono text-xs text-[#9fb2ce]">
+            <div className="flex items-center gap-2 font-mono text-[11px] md:text-xs text-[#9fb2ce]">
               <Link to="/" className="pointer-events-auto transition-colors hover:text-[#38bdf8]">
                 Home
               </Link>
@@ -403,23 +493,23 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
           )}
         </div>
 
-        <h1 className="font-display text-[clamp(2.35rem,9vw,4.45rem)] font-semibold leading-[1.06] tracking-[-0.036em] text-white">
+        <h1 className="font-display text-[1.8rem] sm:text-[2.3rem] md:text-[clamp(2.85rem,5.4vw,4.45rem)] font-semibold leading-[1.08] tracking-[-0.036em] text-white">
           Selected Work for
           <br />
           Humans &amp; Scale<span className="text-[#38bdf8]">.</span>
         </h1>
 
-        <p className="mt-4 md:mt-5 max-w-[500px] text-[0.95rem] leading-relaxed text-[#a8b3c4] md:text-[#cfdcef]">
+        <p className="mt-2.5 md:mt-5 max-w-[330px] md:max-w-[500px] text-[13px] md:text-[0.95rem] leading-snug md:leading-relaxed text-[#a8b3c4] md:text-[#cfdcef]">
           <span className="font-medium text-white">SaaS platforms</span>, real-map{' '}
           <span className="font-medium text-white">3D WebGL</span> halls and{' '}
           <span className="font-medium text-white">AI space apps</span> engineered from database
           to animation.
         </p>
 
-        <div className="pointer-events-auto mt-7 flex w-full flex-col gap-3 md:w-auto md:flex-row md:items-center md:justify-center">
+        <div className="pointer-events-auto mt-5 md:mt-7 grid w-full grid-cols-2 gap-2.5 md:flex md:w-auto md:flex-row md:items-center md:justify-center md:gap-3">
           <Link
             to="/#contact"
-            className="inline-flex w-full md:w-auto items-center justify-center rounded-xl md:rounded-lg bg-[#f6f8ff] px-5 py-3.5 md:py-2.5 text-sm font-semibold text-[#050811] transition-transform duration-200 hover:scale-[1.03] shadow-[0_10px_28px_-8px_rgba(56,189,248,0.45)]"
+            className="inline-flex items-center justify-center rounded-xl md:rounded-lg bg-[#f6f8ff] px-4 py-2.5 text-xs md:text-sm md:px-5 font-semibold text-[#050811] transition-transform duration-200 hover:scale-[1.03] shadow-[0_10px_28px_-8px_rgba(56,189,248,0.45)]"
           >
             Start a project
           </Link>
@@ -427,14 +517,15 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
           <button
             type="button"
             onClick={onBrowseClick}
-            className="inline-flex w-full md:w-auto items-center justify-center rounded-xl md:rounded-lg border border-white/14 bg-[#11141a]/90 md:bg-[#0b1122]/85 px-5 py-3.5 md:py-2.5 text-sm font-medium text-[#f6f8ff] backdrop-blur-md transition-colors hover:border-[#38bdf8] hover:bg-[#131d36] cursor-pointer"
+            className="inline-flex items-center justify-center rounded-xl md:rounded-lg border border-white/14 bg-[#11141a]/90 md:bg-[#0b1122]/85 px-4 py-2.5 text-xs md:text-sm md:px-5 font-medium text-[#f6f8ff] backdrop-blur-md transition-colors hover:border-[#38bdf8] hover:bg-[#131d36] cursor-pointer"
           >
             Browse gallery
           </button>
         </div>
 
-        <p className="mt-6 md:mt-5 font-mono text-xs text-[#9fb2ce]/85">
+        <p className="mt-4 md:mt-5 font-mono text-[11px] md:text-xs text-[#9fb2ce]/85">
           Engineered with <span className="font-semibold text-white">06+</span> flagship systems
+          <span className="md:hidden text-[#38bdf8]/80"> · Tilt phone to explore 3D</span>
         </p>
       </motion.div>
     </section>

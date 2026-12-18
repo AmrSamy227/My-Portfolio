@@ -27,6 +27,7 @@ export function ConcaveCarousel() {
   const wheelIdleRef = useRef(0);
   const activeIdxRef = useRef(0);
   const isMobileRef = useRef(false);
+  const tiltRef = useRef({ target: 0, current: 0 });
 
   useEffect(() => {
     const sync = () => {
@@ -107,9 +108,10 @@ export function ConcaveCarousel() {
       const ease = dragRef.current.active ? 0.35 : 1 - Math.exp(-dt / 0.11);
       const prevPos = posRef.current;
       posRef.current += (targetRef.current - posRef.current) * ease;
+      tiltRef.current.current += (tiltRef.current.target - tiltRef.current.current) * Math.min(1, dt * 6);
       const vel = (posRef.current - prevPos) / Math.max(dt, 0.001);
 
-      applyTransforms(posRef.current, vel);
+      applyTransforms(posRef.current + tiltRef.current.current, vel);
       raf = requestAnimationFrame(tick);
     };
 
@@ -117,6 +119,53 @@ export function ConcaveCarousel() {
     raf = requestAnimationFrame(tick);
 
     return () => cancelAnimationFrame(raf);
+  }, []);
+
+  // Mobile gyroscope tilt: tilting phone left/right gently steers the 3D concave arc
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return undefined;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (reduce) return undefined;
+
+    const onOrientation = (e: DeviceOrientationEvent) => {
+      if (e.gamma === null) return;
+      const nx = Math.max(-1, Math.min(1, e.gamma / 30));
+      tiltRef.current.target = nx * 0.42;
+    };
+
+    let requested = false;
+    const ensurePerm = () => {
+      if (requested) return;
+      requested = true;
+      const req = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> })
+        ?.requestPermission;
+      if (typeof req === 'function') {
+        req()
+          .then((res) => {
+            if (res === 'granted') {
+              window.addEventListener('deviceorientation', onOrientation, { passive: true });
+            }
+          })
+          .catch(() => {});
+      }
+    };
+
+    const hasDirectGyro =
+      typeof DeviceOrientationEvent !== 'undefined' &&
+      typeof (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> })
+        .requestPermission !== 'function';
+
+    if (hasDirectGyro) {
+      window.addEventListener('deviceorientation', onOrientation, { passive: true });
+    } else {
+      stage.addEventListener('touchstart', ensurePerm, { passive: true, once: true });
+    }
+
+    return () => {
+      window.removeEventListener('deviceorientation', onOrientation);
+      stage.removeEventListener('touchstart', ensurePerm);
+    };
   }, []);
 
   // Mouse wheel / trackpad scroll handler attached directly with { passive: false }
