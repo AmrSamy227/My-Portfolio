@@ -186,7 +186,7 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
     };
   }, []);
 
-  // Mobile (< md): 3D Gyroscope tilt (left/right/front/back) + touch parallax fallback
+  // Mobile (< md): Combined 3D Gyroscope tilt + finger drag pan (both work together!)
   useEffect(() => {
     const section = sectionRef.current;
     const mobRig = mobileRigRef.current;
@@ -195,15 +195,18 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     if (reduce) return undefined;
 
-    let gyroActive = false;
+    const gyro = { x: 0, y: 0 };
+    const touch = { x: 0, y: 0, active: false, startX: 0, startY: 0, baseX: 0, baseY: 0 };
 
-    const applyTilt = (nx: number, ny: number) => {
+    const applyCombined = (duration = 0.42) => {
+      const cx = Math.max(-1.35, Math.min(1.35, gyro.x + touch.x));
+      const cy = Math.max(-1.1, Math.min(1.1, gyro.y + touch.y));
       gsap.to(mobRig, {
-        rotateY: nx * 26,
-        rotateX: ny * -9,
-        x: nx * -48,
-        y: ny * -14,
-        duration: 0.48,
+        rotateY: cx * 28,
+        rotateX: cy * -10,
+        x: cx * -54,
+        y: cy * -14,
+        duration,
         ease: 'power2.out',
         overwrite: 'auto',
       });
@@ -211,23 +214,36 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
 
     const onOrientation = (e: DeviceOrientationEvent) => {
       if (e.gamma === null && e.beta === null) return;
-      gyroActive = true;
-      const nx = Math.max(-1, Math.min(1, (e.gamma ?? 0) / 28));
-      const ny = Math.max(-1, Math.min(1, ((e.beta ?? 45) - 45) / 28));
-      applyTilt(nx, ny);
+      gyro.x = Math.max(-1, Math.min(1, (e.gamma ?? 0) / 28));
+      gyro.y = Math.max(-1, Math.min(1, ((e.beta ?? 45) - 45) / 28));
+      applyCombined(0.45);
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (!e.touches[0]) return;
+      touch.active = true;
+      touch.startX = e.touches[0].clientX;
+      touch.startY = e.touches[0].clientY;
+      touch.baseX = touch.x;
+      touch.baseY = touch.y;
     };
 
     const onTouchMove = (e: TouchEvent) => {
-      if (gyroActive || !e.touches[0]) return;
+      if (!touch.active || !e.touches[0]) return;
       const rect = section.getBoundingClientRect();
-      const nx = ((e.touches[0].clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
-      const ny = ((e.touches[0].clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
-      applyTilt(nx, ny);
+      const dx = (e.touches[0].clientX - touch.startX) / Math.max(1, rect.width * 0.45);
+      const dy = (e.touches[0].clientY - touch.startY) / Math.max(1, rect.height * 0.6);
+      touch.x = Math.max(-1.15, Math.min(1.15, touch.baseX - dx));
+      touch.y = Math.max(-0.8, Math.min(0.8, touch.baseY - dy * 0.4));
+      applyCombined(0.25);
     };
 
     const onTouchEnd = () => {
-      if (gyroActive) return;
-      applyTilt(0, 0);
+      touch.active = false;
+      // Gently ease finger offset halfway back or keep subtle look-around, then settle
+      touch.x *= 0.65;
+      touch.y = 0;
+      applyCombined(0.75);
     };
 
     // iOS 13+ requires user-gesture permission for DeviceOrientationEvent
@@ -259,12 +275,14 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
       section.addEventListener('touchstart', ensureGyroPermission, { passive: true, once: true });
     }
 
+    section.addEventListener('touchstart', onTouchStart, { passive: true });
     section.addEventListener('touchmove', onTouchMove, { passive: true });
     section.addEventListener('touchend', onTouchEnd, { passive: true });
 
     return () => {
       window.removeEventListener('deviceorientation', onOrientation);
       section.removeEventListener('touchstart', ensureGyroPermission);
+      section.removeEventListener('touchstart', onTouchStart);
       section.removeEventListener('touchmove', onTouchMove);
       section.removeEventListener('touchend', onTouchEnd);
       gsap.killTweensOf(mobRig);
@@ -438,7 +456,7 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
                 key={`mob-arc-${colIdx}`}
                 style={{
                   position: 'absolute',
-                  width: '124px',
+                  width: '136px',
                   transform: `translate3d(${col.x}px, 0px, ${col.z}px) rotateY(${-col.angleDeg}deg)`,
                   transformStyle: 'preserve-3d',
                 }}
@@ -451,16 +469,16 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
                     animationTimingFunction: 'linear',
                     animationIterationCount: 'infinite',
                   }}
-                  className="flex flex-col gap-3 pb-3"
+                  className="flex flex-col gap-6 pb-6"
                 >
                   {looped.map((project, itemIdx) => (
                     <Link
                       key={`mob-v-${colIdx}-${itemIdx}-${project.id}`}
                       to={`/work/${project.id}`}
                       style={{
-                        filter: 'grayscale(0.16) saturate(0.85) brightness(0.86)',
+                        filter: 'grayscale(0.5) saturate(0.45) brightness(0.48)',
                       }}
-                      className="block shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#070d1d] p-[1.5px] shadow-[0_14px_30px_rgba(2,4,8,0.6)]"
+                      className="block shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#070d1d] p-[1.5px] shadow-[0_14px_30px_rgba(2,4,8,0.65)]"
                     >
                       <div className="pointer-events-none">
                         <MuseumCardThumb project={project} />
@@ -473,10 +491,10 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
           })}
         </div>
 
-        {/* Softer gradient on top so gallery shines clearly, fading smoothly behind compact bottom copy */}
+        {/* Darker atmospheric overlay matching desktop mood so projects stay subtle behind UI */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(to_bottom,rgba(2,4,8,0.62)_0%,rgba(2,4,8,0.1)_18%,rgba(2,4,8,0.2)_44%,rgba(2,4,8,0.84)_62%,rgba(0,0,0,0.97)_78%,rgba(0,0,0,1)_100%)]"
+          className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(to_bottom,rgba(2,4,8,0.85)_0%,rgba(2,4,8,0.36)_20%,rgba(2,4,8,0.52)_42%,rgba(2,4,8,0.95)_60%,rgba(0,0,0,1)_75%,rgba(0,0,0,1)_100%)]"
         />
       </div>
 
@@ -539,7 +557,7 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
 
         <p className="mt-4 md:mt-5 font-mono text-[11px] md:text-xs text-[#9fb2ce]/85">
           Engineered with <span className="font-semibold text-white">06+</span> flagship systems
-          <span className="md:hidden text-[#38bdf8]/80"> · Tilt phone to explore 3D</span>
+          <span className="md:hidden text-[#38bdf8]/80"> · Drag or tilt to explore</span>
         </p>
       </motion.div>
     </section>
