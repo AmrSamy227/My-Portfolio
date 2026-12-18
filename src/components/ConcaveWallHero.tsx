@@ -199,11 +199,11 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
 
     const applyTilt = (nx: number, ny: number) => {
       gsap.to(mobRig, {
-        rotateY: nx * 16,
+        rotateY: nx * 26,
         rotateX: ny * -9,
-        x: nx * -24,
+        x: nx * -48,
         y: ny * -14,
-        duration: 0.5,
+        duration: 0.48,
         ease: 'power2.out',
         overwrite: 'auto',
       });
@@ -400,12 +400,12 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
         className="pointer-events-none absolute inset-x-0 bottom-0 z-[17] h-44 bg-gradient-to-t from-[#000000] via-[#000000]/95 to-transparent"
       />
 
-      {/* MOBILE ONLY (< md): 3-Column 3D Tiltable Gallery — brighter & clearer behind compact copy */}
+      {/* MOBILE ONLY (< md): 4-Column 3D Concave Arc — 2 center columns recessed deep, 2 outer columns closer & peeking on edges until you tilt */}
       <div
         className="pointer-events-auto md:hidden absolute inset-0 z-0 overflow-hidden"
         style={{
           isolation: 'isolate',
-          perspective: '840px',
+          perspective: '680px',
           perspectiveOrigin: '50% 42%',
           WebkitMaskImage:
             'linear-gradient(to bottom, transparent 0%, black 8%, black 90%, transparent 100%)',
@@ -416,12 +416,17 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
         <div
           ref={mobileRigRef}
           style={{ transformStyle: 'preserve-3d' }}
-          className="grid h-[124svh] w-[108%] -ml-[4%] grid-cols-3 gap-2.5 px-2.5 -mt-[12svh] will-change-transform"
+          className="relative flex h-[126svh] w-full items-center justify-center -mt-[13svh] will-change-transform"
         >
           {[
-            { offset: 0, duration: 28 },
-            { offset: 2, duration: 34 },
-            { offset: 4, duration: 30 },
+            // Outer-left: closer to screen, peeking on left edge, swings into view when tilting left
+            { angleDeg: -50, x: -178, z: 72, offset: 0, duration: 30, dir: 'down' as const },
+            // Center-left: recessed deep at the back of the concave curve
+            { angleDeg: -17, x: -72, z: -64, offset: 2, duration: 34, dir: 'up' as const },
+            // Center-right: recessed deep at the back of the concave curve
+            { angleDeg: 17, x: 72, z: -64, offset: 4, duration: 32, dir: 'down' as const },
+            // Outer-right: closer to screen, peeking on right edge, swings into view when tilting right
+            { angleDeg: 50, x: 178, z: 72, offset: 1, duration: 29, dir: 'up' as const },
           ].map((col, colIdx) => {
             const ordered = [
               ...projects.slice(col.offset),
@@ -429,24 +434,33 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
             ];
             const looped = [...ordered, ...ordered, ...ordered];
             return (
-              <div key={`mob-col-${colIdx}`} className="relative h-full overflow-hidden">
+              <div
+                key={`mob-arc-${colIdx}`}
+                style={{
+                  position: 'absolute',
+                  width: '124px',
+                  transform: `translate3d(${col.x}px, 0px, ${col.z}px) rotateY(${-col.angleDeg}deg)`,
+                  transformStyle: 'preserve-3d',
+                }}
+                className="pointer-events-auto"
+              >
                 <div
                   style={{
-                    animationName: 'wall-scroll-down',
+                    animationName: col.dir === 'up' ? 'wall-scroll-up' : 'wall-scroll-down',
                     animationDuration: `${col.duration}s`,
                     animationTimingFunction: 'linear',
                     animationIterationCount: 'infinite',
                   }}
-                  className="flex flex-col gap-2.5 pb-2.5"
+                  className="flex flex-col gap-3 pb-3"
                 >
                   {looped.map((project, itemIdx) => (
                     <Link
                       key={`mob-v-${colIdx}-${itemIdx}-${project.id}`}
                       to={`/work/${project.id}`}
                       style={{
-                        filter: 'grayscale(0.18) saturate(0.82) brightness(0.84)',
+                        filter: 'grayscale(0.16) saturate(0.85) brightness(0.86)',
                       }}
-                      className="block shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#070d1d] p-[1.5px] shadow-[0_12px_28px_rgba(2,4,8,0.55)]"
+                      className="block shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#070d1d] p-[1.5px] shadow-[0_14px_30px_rgba(2,4,8,0.6)]"
                     >
                       <div className="pointer-events-none">
                         <MuseumCardThumb project={project} />
@@ -462,7 +476,7 @@ export function ConcaveWallHero({ onBrowseClick }: { onBrowseClick: () => void }
         {/* Softer gradient on top so gallery shines clearly, fading smoothly behind compact bottom copy */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(to_bottom,rgba(2,4,8,0.65)_0%,rgba(2,4,8,0.12)_18%,rgba(2,4,8,0.22)_44%,rgba(2,4,8,0.84)_62%,rgba(0,0,0,0.97)_78%,rgba(0,0,0,1)_100%)]"
+          className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(to_bottom,rgba(2,4,8,0.62)_0%,rgba(2,4,8,0.1)_18%,rgba(2,4,8,0.2)_44%,rgba(2,4,8,0.84)_62%,rgba(0,0,0,0.97)_78%,rgba(0,0,0,1)_100%)]"
         />
       </div>
 
