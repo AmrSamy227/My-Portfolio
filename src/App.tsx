@@ -1,129 +1,111 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { MotionConfig } from 'framer-motion';
+import { Preloader } from './components/Preloader';
+import { StudioCursor } from './components/ui/StudioCursor';
+import { ScrollProgress } from './components/ui/ScrollProgress';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
-import { CustomCursor } from './components/CustomCursor';
-import { InteractiveBackground } from './components/InteractiveBackground';
-import { ScrollProgress } from './components/ScrollProgress';
-import { SlidePagination, slides } from './components/SlidePagination';
-import { About } from './sections/About';
-import { Certifications } from './sections/Certifications';
-import { Contact } from './sections/Contact';
-import { Education } from './sections/Education';
-import { Experience } from './sections/Experience';
 import { Hero } from './sections/Hero';
-import { Languages } from './sections/Languages';
-import { Projects } from './sections/Projects';
+import { About } from './sections/About';
 import { Services } from './sections/Services';
+import { Projects } from './sections/Projects';
+import { EngineeringLabSection } from './sections/EngineeringLabSection';
 import { Skills } from './sections/Skills';
+import { Experience } from './sections/Experience';
+import { Faq } from './sections/Faq';
+import { Contact } from './sections/Contact';
+import { RouterProvider, useRouter } from './lib/router';
+import { ServicesIndexPage } from './pages/ServicesIndexPage';
+import { ServiceDetailPage } from './pages/ServiceDetailPage';
+import { WorkIndexPage } from './pages/WorkIndexPage';
+import { ProjectDetailPage } from './pages/ProjectDetailPage';
+import { AboutPage } from './pages/AboutPage';
+import { HeavySheet } from './components/ui/HeavySheet';
+import { getServiceBySlug } from './data/services';
+import { projects } from './data/projects';
 
-export function App() {
-  const [activeSection, setActiveSection] = useState('top');
-  const isNavigatingRef = useRef(false);
-
-  // Navigate directly to a slide index
-  const goToSlide = useCallback((index: number) => {
-    if (index < 0 || index >= slides.length) return;
-    const targetId = slides[index].id;
-    const targetElem = document.getElementById(targetId);
-    if (targetElem) {
-      isNavigatingRef.current = true;
-      setActiveSection(targetId);
-      
-      const topOffset = targetElem.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({
-        top: topOffset,
-        behavior: 'smooth',
-      });
-
-      setTimeout(() => {
-        isNavigatingRef.current = false;
-      }, 800);
-    }
-  }, []);
-
-  // Keyboard navigation: Arrow Up / Arrow Down / Page Up / Page Down
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (['ArrowDown', 'PageDown'].includes(e.code)) {
-        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-        e.preventDefault();
-        const currentIdx = slides.findIndex((s) => s.id === activeSection);
-        if (currentIdx < slides.length - 1) {
-          goToSlide(currentIdx + 1);
-        }
-      } else if (['ArrowUp', 'PageUp'].includes(e.code)) {
-        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-        e.preventDefault();
-        const currentIdx = slides.findIndex((s) => s.id === activeSection);
-        if (currentIdx > 0) {
-          goToSlide(currentIdx - 1);
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeSection, goToSlide]);
-
-  // Track active slide based on window scroll position
-  useEffect(() => {
-    const handleScroll = () => {
-      if (isNavigatingRef.current) return;
-      const scrollPosition = window.scrollY + window.innerHeight * 0.4;
-
-      for (let i = slides.length - 1; i >= 0; i--) {
-        const el = document.getElementById(slides[i].id);
-        if (el && el.offsetTop <= scrollPosition) {
-          setActiveSection(slides[i].id);
-          break;
-        }
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
+function HomePage() {
   return (
-    <div className="site-shell slide-deck-shell">
-      <ScrollProgress />
-      <CustomCursor />
-      <InteractiveBackground />
-      <SlidePagination activeSection={activeSection} onNavigate={goToSlide} />
-      <a className="skip-link" href="#main-content">Skip to content</a>
-      <Navbar activeSection={activeSection} onNavigate={goToSlide} />
-      <main id="main-content" className="slides-container">
-        <section id="top" className="fp-slide-section">
-          <Hero />
-        </section>
-        <section id="about" className="fp-slide-section">
-          <About />
-        </section>
-        <section id="work" className="fp-slide-section">
-          <Projects />
-        </section>
-        <section id="services" className="fp-slide-section">
-          <Services />
-        </section>
-        <section id="skills" className="fp-slide-section">
-          <Skills />
-        </section>
-        <section id="experience" className="fp-slide-section">
-          <Experience />
-        </section>
-        <section id="education" className="fp-slide-section">
-          <Education />
-        </section>
-        <section id="certifications" className="fp-slide-section">
-          <Certifications />
-        </section>
-        <section id="contact" className="fp-slide-section">
-          <Languages />
-          <Contact />
-          <Footer />
-        </section>
-      </main>
-    </div>
+    <>
+      <Hero />
+      <HeavySheet zIndexClass="z-10" className="bg-white">
+        <About />
+      </HeavySheet>
+      <HeavySheet zIndexClass="z-20" className="bg-[#060913]">
+        <Services />
+      </HeavySheet>
+      <HeavySheet zIndexClass="z-30" className="bg-white">
+        <Projects />
+      </HeavySheet>
+      <HeavySheet zIndexClass="z-40" className="bg-[#060913]">
+        <EngineeringLabSection />
+      </HeavySheet>
+      <HeavySheet zIndexClass="z-50" className="bg-white">
+        <Skills />
+      </HeavySheet>
+      <HeavySheet zIndexClass="z-[60]" className="bg-[#060913]">
+        <Experience />
+      </HeavySheet>
+      <HeavySheet zIndexClass="z-[70]" className="bg-white">
+        <Faq />
+      </HeavySheet>
+      <HeavySheet zIndexClass="z-[80]" className="bg-[#0b1f66]">
+        <Contact />
+      </HeavySheet>
+      <div className="relative z-[90]">
+        <Footer />
+      </div>
+    </>
   );
 }
+
+function RouteView() {
+  const { path } = useRouter();
+
+  if (path === '/about') return <AboutPage />;
+  if (path === '/services') return <ServicesIndexPage />;
+
+  if (path.startsWith('/services/')) {
+    const slug = path.slice('/services/'.length);
+    const service = getServiceBySlug(slug);
+    if (service) return <ServiceDetailPage service={service} />;
+    return <ServicesIndexPage />;
+  }
+
+  if (path === '/work' || path === '/projects') return <WorkIndexPage />;
+
+  if (path.startsWith('/work/')) {
+    const id = path.slice('/work/'.length);
+    const project = projects.find((p) => p.id === id);
+    if (project) return <ProjectDetailPage project={project} />;
+    return <WorkIndexPage />;
+  }
+
+  return <HomePage />;
+}
+
+export function App() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <RouterProvider>
+        <div className="min-h-screen bg-[#050811] text-[var(--foreground)]">
+          <Preloader />
+          <StudioCursor />
+          <ScrollProgress />
+          <Navbar />
+          <main>
+            <RouteView />
+          </main>
+          <FooterInSubpages />
+        </div>
+      </RouterProvider>
+    </MotionConfig>
+  );
+}
+
+function FooterInSubpages() {
+  const { path } = useRouter();
+  if (path === '/') return null;
+  return <Footer />;
+}
+
+export default App;
