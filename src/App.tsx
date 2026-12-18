@@ -1,4 +1,5 @@
 import { MotionConfig } from 'framer-motion';
+import { Analytics } from '@vercel/analytics/react';
 import { Preloader } from './components/Preloader';
 import { StudioCursor } from './components/ui/StudioCursor';
 import { ScrollProgress } from './components/ui/ScrollProgress';
@@ -96,6 +97,7 @@ export function App() {
             <RouteView />
           </main>
           <FooterInSubpages />
+          <Analytics />
         </div>
       </RouterProvider>
     </MotionConfig>
