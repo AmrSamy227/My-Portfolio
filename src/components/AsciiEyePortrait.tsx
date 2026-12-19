@@ -9,8 +9,8 @@ interface AsciiEyePortraitProps {
   cellSize?: number;
 }
 
-// Ordered from lightest/sparsest to densest glyph
-const RAMP = ' .·:-=+*#%@';
+// Ordered from lightest to densest glyph (skipping tiny faint dots so even shadows read crisply)
+const RAMP = ' .:-=+*#%@';
 
 // Exact normalized eye socket coordinates calibrated to /amr-portrait-cutout.png (566x737)
 const EYES = [
@@ -31,7 +31,7 @@ type CellSample = {
 export function AsciiEyePortrait({
   src = '/amr-portrait-cutout.png',
   className = '',
-  cellSize = 7,
+  cellSize = 4.6,
 }: AsciiEyePortraitProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -80,10 +80,10 @@ export function AsciiEyePortrait({
 
       if (!imgReady || !sctx) return;
 
-      const stepX = cellSize;
-      const stepY = Math.round(cellSize * 1.18);
-      cols = Math.max(24, Math.floor(width / stepX));
-      rows = Math.max(32, Math.floor(height / stepY));
+      const stepX = Math.max(3.6, width < 300 ? cellSize * 0.92 : cellSize);
+      const stepY = stepX * 1.15;
+      cols = Math.max(40, Math.floor(width / stepX));
+      rows = Math.max(52, Math.floor(height / stepY));
 
       sampler.width = cols;
       sampler.height = rows;
@@ -118,8 +118,14 @@ export function AsciiEyePortrait({
 
           const lumRaw =
             (0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2]) / 255;
-          // Lift shadows with gamma so dark side of face still forms readable royal-blue ASCII
-          const lum = Math.min(1, Math.pow(lumRaw, 0.58) * 1.05 + 0.08);
+
+          // Subtle edge boost from neighbors so facial contours (lips, nose, jawline, brow) pop cleanly
+          const lumR = c + 1 < cols ? pixels[(r * cols + c + 1) * 4] / 255 : lumRaw;
+          const lumD = r + 1 < rows ? pixels[((r + 1) * cols + c) * 4] / 255 : lumRaw;
+          const edge = Math.min(0.24, (Math.abs(lumRaw - lumR) + Math.abs(lumRaw - lumD)) * 0.85);
+
+          // Strong shadow lift so the dark right half of the face & hair remain clearly visible
+          const lum = Math.min(1, Math.pow(lumRaw, 0.48) * 0.95 + edge + 0.16);
 
           // Normalized position relative to portrait image bounds
           const nx = (c - offX) / Math.max(1, drawW);
@@ -176,9 +182,9 @@ export function AsciiEyePortrait({
 
       const stepX = width / Math.max(1, cols);
       const stepY = height / Math.max(1, rows);
-      const fontSize = Math.max(7, Math.round(stepX * 1.18));
+      const fontSize = Math.max(5.5, stepX * 1.24);
 
-      ctx.font = `600 ${fontSize}px "Geist Mono", ui-monospace, SFMono-Regular, monospace`;
+      ctx.font = `600 ${fontSize.toFixed(1)}px "Geist Mono", ui-monospace, SFMono-Regular, monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
@@ -203,20 +209,20 @@ export function AsciiEyePortrait({
 
         const charIdx = Math.min(
           RAMP.length - 1,
-          Math.max(1, Math.floor(lum * (RAMP.length - 1))),
+          Math.max(2, Math.floor(lum * (RAMP.length - 1))),
         );
         const ch = RAMP[charIdx];
 
-        // Map luminance to palette: deep royal blue -> electric sky blue -> ice white
+        // Map luminance to crisp readable palette: royal sky -> bright cyan -> ice white
         let color: string;
         if (lum > 0.72) {
-          color = `rgba(246, 248, 255, ${(s.alpha * 0.96).toFixed(2)})`;
+          color = `rgba(248, 250, 255, ${(s.alpha * 0.98).toFixed(2)})`;
         } else if (lum > 0.48) {
-          color = `rgba(125, 211, 252, ${(s.alpha * 0.92).toFixed(2)})`;
-        } else if (lum > 0.26) {
-          color = `rgba(56, 189, 248, ${(s.alpha * 0.78).toFixed(2)})`;
+          color = `rgba(147, 217, 255, ${(s.alpha * 0.94).toFixed(2)})`;
+        } else if (lum > 0.28) {
+          color = `rgba(72, 168, 252, ${(s.alpha * 0.88).toFixed(2)})`;
         } else {
-          color = `rgba(37, 99, 235, ${(s.alpha * 0.68).toFixed(2)})`;
+          color = `rgba(59, 130, 246, ${(s.alpha * 0.76).toFixed(2)})`;
         }
 
         ctx.fillStyle = color;
@@ -264,25 +270,25 @@ export function AsciiEyePortrait({
 
           // Glowing cyan iris ring
           ctx.save();
-          ctx.shadowColor = 'rgba(56, 189, 248, 0.9)';
-          ctx.shadowBlur = 10;
-          ctx.fillStyle = `rgba(56, 189, 248, ${(0.95 * eye.bright).toFixed(2)})`;
-          ctx.font = `700 ${Math.round(fontSize * 1.35)}px "Geist Mono", monospace`;
+          ctx.shadowColor = 'rgba(56, 189, 248, 0.95)';
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = `rgba(125, 211, 252, ${(0.98 * eye.bright).toFixed(2)})`;
+          ctx.font = `700 ${Math.round(fontSize * 1.9)}px "Geist Mono", monospace`;
           ctx.fillText('@', pupilX, pupilY);
 
           // Crisp dark pupil core + specular catchlight
           ctx.shadowBlur = 0;
           ctx.fillStyle = '#050811';
           ctx.beginPath();
-          ctx.arc(pupilX, pupilY, Math.max(2.2, fontSize * 0.28), 0, Math.PI * 2);
+          ctx.arc(pupilX, pupilY, Math.max(2.6, fontSize * 0.42), 0, Math.PI * 2);
           ctx.fill();
 
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
           ctx.arc(
-            pupilX - Math.max(1.2, fontSize * 0.14),
-            pupilY - Math.max(1.2, fontSize * 0.14),
-            Math.max(1.1, fontSize * 0.13),
+            pupilX - Math.max(1.4, fontSize * 0.2),
+            pupilY - Math.max(1.4, fontSize * 0.2),
+            Math.max(1.2, fontSize * 0.18),
             0,
             Math.PI * 2,
           );

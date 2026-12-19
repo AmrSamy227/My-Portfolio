@@ -115,8 +115,12 @@ export function AboutPage() {
 
           {/* Right: Interactive ASCII Portrait whose eyes follow the user's cursor */}
           <div className="relative lg:col-span-5 flex justify-center lg:justify-center lg:-translate-y-4">
-            <div className="relative w-[260px] sm:w-[320px] lg:w-[380px] xl:w-[420px] aspect-[566/737]">
-              {/* Royal-sky rim glow directly behind ASCII portrait */}
+            <div className="relative w-[270px] sm:w-[330px] lg:w-[390px] xl:w-[430px] aspect-[566/737]">
+              {/* Dark radial mask + royal-sky rim glow so DotWaveField dots behind don't muddy ASCII */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-[-14%] inset-y-[-6%] rounded-full bg-[radial-gradient(ellipse_62%_72%_at_48%_48%,rgba(5,8,17,0.92)_0%,rgba(5,8,17,0.72)_54%,transparent_82%)]"
+              />
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-[-22%] top-[6%] h-[76%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.28)_0%,rgba(30,63,216,0.22)_42%,transparent_72%)] blur-2xl"
@@ -127,7 +131,7 @@ export function AboutPage() {
                 transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
                 className="relative z-10 h-full w-full"
               >
-                <AsciiEyePortrait src="/amr-portrait-cutout.png" cellSize={7} />
+                <AsciiEyePortrait src="/amr-portrait-cutout.png" cellSize={4.6} />
               </motion.div>
             </div>
           </div>
