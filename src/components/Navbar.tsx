@@ -142,86 +142,41 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
-            className={[
-              'group relative z-[120] inline-flex lg:hidden items-center gap-2.5 rounded-full border py-1.5 pl-4 pr-1.5 text-xs font-medium text-[#f6f8ff] backdrop-blur-xl cursor-pointer transition-all duration-300',
-              menuOpen
-                ? 'border-[#38bdf8]/60 bg-[#0b1530]/95 shadow-[0_0_24px_-4px_rgba(56,189,248,0.5)]'
-                : 'border-white/18 bg-[#080d1a]/88 hover:border-[#38bdf8]/60 shadow-[0_10px_28px_-10px_rgba(30,63,216,0.45)]',
-            ].join(' ')}
+            className="relative z-[120] inline-flex lg:hidden items-center justify-center p-1 text-[#f6f8ff] cursor-pointer transition-opacity hover:opacity-85"
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={menuOpen}
           >
-            {/* Subtle ambient sky-blue shimmer dot */}
-            <span
+            <svg
+              viewBox="0 0 32 32"
+              fill="none"
               aria-hidden="true"
-              className={[
-                'size-1.5 rounded-full transition-all duration-300',
-                menuOpen
-                  ? 'bg-[#38bdf8] shadow-[0_0_10px_#38bdf8] scale-110'
-                  : 'bg-[#38bdf8]/80 animate-pulse',
-              ].join(' ')}
-            />
-
-            <span className="relative inline-grid h-4 overflow-hidden leading-4">
-              <span
-                className={[
-                  'transition-transform duration-300 ease-[cubic-bezier(0.65,0.01,0.05,0.99)]',
-                  menuOpen ? '-translate-y-full' : 'translate-y-0',
-                ].join(' ')}
-              >
-                Menu
-              </span>
-              <span
-                className={[
-                  'transition-transform duration-300 ease-[cubic-bezier(0.65,0.01,0.05,0.99)] text-[#7dd3fc]',
-                  menuOpen ? '-translate-y-full' : 'translate-y-0',
-                ].join(' ')}
-              >
-                Close
-              </span>
-            </span>
-
-            {/* Exact looping-stroke morphing hamburger-to-X icon */}
-            <span
-              className={[
-                'relative flex size-8 items-center justify-center rounded-full border transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]',
-                menuOpen
-                  ? 'border-[#38bdf8]/70 bg-gradient-to-br from-[#1e3fd8] to-[#38bdf8] text-[#050811] shadow-[0_0_18px_rgba(56,189,248,0.65)]'
-                  : 'border-[#38bdf8]/25 bg-gradient-to-br from-[#1e3fd8]/35 via-[#0b1530] to-[#38bdf8]/20 text-[#f6f8ff] group-hover:border-[#38bdf8]/60',
-              ].join(' ')}
+              className="size-8"
+              style={{
+                transform: menuOpen ? 'rotate(-45deg)' : 'rotate(0deg)',
+                transition: 'transform 600ms cubic-bezier(0.4, 0, 0.2, 1)',
+              }}
             >
-              <svg
-                viewBox="0 0 32 32"
-                fill="none"
-                aria-hidden="true"
-                className="size-5"
+              <path
+                d="M27 10 13 10C10.8 10 9 8.2 9 6 9 3.5 10.8 2 13 2 15.2 2 17 3.8 17 6L17 26C17 28.2 18.8 30 21 30 23.2 30 25 28.2 25 26 25 23.8 23.2 22 21 22L7 22"
+                stroke={menuOpen ? '#38bdf8' : 'currentColor'}
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
                 style={{
-                  transform: menuOpen ? 'rotate(-45deg)' : 'rotate(0deg)',
-                  transition: 'transform 600ms cubic-bezier(0.4, 0, 0.2, 1)',
+                  strokeDasharray: menuOpen ? '20 300' : '12 63',
+                  strokeDashoffset: menuOpen ? -32.42 : 0,
+                  transition:
+                    'stroke-dasharray 600ms cubic-bezier(0.4, 0, 0.2, 1), stroke-dashoffset 600ms cubic-bezier(0.4, 0, 0.2, 1), stroke 300ms ease',
                 }}
-              >
-                <path
-                  d="M27 10 13 10C10.8 10 9 8.2 9 6 9 3.5 10.8 2 13 2 15.2 2 17 3.8 17 6L17 26C17 28.2 18.8 30 21 30 23.2 30 25 28.2 25 26 25 23.8 23.2 22 21 22L7 22"
-                  stroke="currentColor"
-                  strokeWidth="2.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  style={{
-                    strokeDasharray: menuOpen ? '20 300' : '12 63',
-                    strokeDashoffset: menuOpen ? -32.42 : 0,
-                    transition:
-                      'stroke-dasharray 600ms cubic-bezier(0.4, 0, 0.2, 1), stroke-dashoffset 600ms cubic-bezier(0.4, 0, 0.2, 1)',
-                  }}
-                />
-                <path
-                  d="M7 16 27 16"
-                  stroke={menuOpen ? 'currentColor' : '#7dd3fc'}
-                  strokeWidth="2.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
+              />
+              <path
+                d="M7 16 27 16"
+                stroke={menuOpen ? '#f6f8ff' : '#7dd3fc'}
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </button>
         </div>
       </div>
