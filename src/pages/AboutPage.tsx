@@ -2,11 +2,12 @@
 
 import { motion } from 'framer-motion';
 import { Award, Download, ExternalLink, GraduationCap } from 'lucide-react';
-import { aboutFacts, aboutParagraphs, person } from '../data/site';
+import { aboutFacts, aboutParagraphs } from '../data/site';
 import { education } from '../data/education';
 import { certifications, languages } from '../data/credentials';
 import { Link } from '../lib/router';
 import { DotWaveField } from '../components/DotWaveField';
+import { AsciiEyePortrait } from '../components/AsciiEyePortrait';
 import { JourneyShowcase } from '../components/JourneyShowcase';
 import { StackGlassShowcase } from '../components/StackGlassShowcase';
 import { Contact } from '../sections/Contact';
@@ -112,22 +113,22 @@ export function AboutPage() {
             </motion.div>
           </div>
 
-          {/* Right: Crisp, vertically centered cutout portrait lifted cleanly above the sheet curve */}
+          {/* Right: Interactive ASCII Portrait whose eyes follow the user's cursor */}
           <div className="relative lg:col-span-5 flex justify-center lg:justify-center lg:-translate-y-4">
-            <div className="relative w-[240px] sm:w-[300px] lg:w-[370px] xl:w-[410px] aspect-[566/737]">
-              {/* Royal-sky rim glow directly behind portrait */}
+            <div className="relative w-[260px] sm:w-[320px] lg:w-[380px] xl:w-[420px] aspect-[566/737]">
+              {/* Royal-sky rim glow directly behind ASCII portrait */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-[-22%] top-[6%] h-[76%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.3)_0%,rgba(30,63,216,0.22)_42%,transparent_72%)] blur-2xl"
+                className="pointer-events-none absolute inset-x-[-22%] top-[6%] h-[76%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.28)_0%,rgba(30,63,216,0.22)_42%,transparent_72%)] blur-2xl"
               />
-              <motion.img
-                src="/amr-portrait-cutout.png"
-                alt={person.name}
+              <motion.div
                 initial={{ opacity: 0, scale: 1.03, y: 18 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-                className="relative z-10 h-full w-full object-contain object-center brightness-110 contrast-110 drop-shadow-[0_0_40px_rgba(56,189,248,0.25)]"
-              />
+                className="relative z-10 h-full w-full"
+              >
+                <AsciiEyePortrait src="/amr-portrait-cutout.png" cellSize={7} />
+              </motion.div>
             </div>
           </div>
         </div>
