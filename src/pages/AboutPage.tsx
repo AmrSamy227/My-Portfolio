@@ -2,12 +2,11 @@
 
 import { motion } from 'framer-motion';
 import { Award, Download, ExternalLink, GraduationCap } from 'lucide-react';
-import { aboutFacts, aboutParagraphs } from '../data/site';
+import { aboutFacts, aboutParagraphs, person } from '../data/site';
 import { education } from '../data/education';
 import { certifications, languages } from '../data/credentials';
 import { Link } from '../lib/router';
 import { DotWaveField } from '../components/DotWaveField';
-import { AsciiEyePortrait } from '../components/AsciiEyePortrait';
 import { JourneyShowcase } from '../components/JourneyShowcase';
 import { StackGlassShowcase } from '../components/StackGlassShowcase';
 import { Contact } from '../sections/Contact';
@@ -113,26 +112,22 @@ export function AboutPage() {
             </motion.div>
           </div>
 
-          {/* Right: Interactive ASCII Portrait whose eyes follow the user's cursor */}
+          {/* Right: Crisp, vertically centered cutout portrait lifted cleanly above the sheet curve */}
           <div className="relative lg:col-span-5 flex justify-center lg:justify-center lg:-translate-y-4">
-            <div className="relative w-[270px] sm:w-[330px] lg:w-[390px] xl:w-[430px] aspect-[566/737]">
-              {/* Dark radial mask + royal-sky rim glow so DotWaveField dots behind don't muddy ASCII */}
+            <div className="relative w-[240px] sm:w-[300px] lg:w-[370px] xl:w-[410px] aspect-[566/737]">
+              {/* Royal-sky rim glow directly behind portrait */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-[-14%] inset-y-[-6%] rounded-full bg-[radial-gradient(ellipse_62%_72%_at_48%_48%,rgba(5,8,17,0.92)_0%,rgba(5,8,17,0.72)_54%,transparent_82%)]"
+                className="pointer-events-none absolute inset-x-[-22%] top-[6%] h-[76%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.3)_0%,rgba(30,63,216,0.22)_42%,transparent_72%)] blur-2xl"
               />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-[-22%] top-[6%] h-[76%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.28)_0%,rgba(30,63,216,0.22)_42%,transparent_72%)] blur-2xl"
-              />
-              <motion.div
+              <motion.img
+                src="/amr-portrait-cutout.png"
+                alt={person.name}
                 initial={{ opacity: 0, scale: 1.03, y: 18 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-                className="relative z-10 h-full w-full"
-              >
-                <AsciiEyePortrait src="/amr-portrait-cutout.png" cellSize={4.6} />
-              </motion.div>
+                className="relative z-10 h-full w-full object-contain object-center brightness-110 contrast-110 drop-shadow-[0_0_40px_rgba(56,189,248,0.25)]"
+              />
             </div>
           </div>
         </div>
