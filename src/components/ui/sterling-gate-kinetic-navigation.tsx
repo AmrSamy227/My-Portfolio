@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { CustomEase } from 'gsap/CustomEase';
 import { ArrowRight } from 'lucide-react';
@@ -38,6 +38,8 @@ export function SterlingGateKineticMenu({
 }: SterlingGateKineticMenuProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const firstRenderRef = useRef(true);
+  const tlRef = useRef<gsap.core.Timeline | null>(null);
+  const [shaderActive, setShaderActive] = useState(isOpen);
 
   // Register CustomEase + ambient shape hover interactions
   useEffect(() => {
@@ -120,7 +122,7 @@ export function SterlingGateKineticMenu({
     const navWrap = root.querySelector<HTMLDivElement>('.sg-nav-wrapper');
     const menu = root.querySelector<HTMLElement>('.sg-menu-content');
     const overlay = root.querySelector<HTMLDivElement>('.sg-overlay');
-    const bgPanels = root.querySelectorAll<HTMLDivElement>('.sg-backdrop-layer');
+    const bgPanels = Array.from(root.querySelectorAll<HTMLDivElement>('.sg-backdrop-layer'));
     const menuLinks = root.querySelectorAll<HTMLElement>('.sg-nav-link');
     const fadeTargets = root.querySelectorAll<HTMLElement>('[data-sg-fade]');
     const defaultShape = root.querySelector('.sg-shape-1');
@@ -136,59 +138,105 @@ export function SterlingGateKineticMenu({
     const prevOverflow = document.body.style.overflow;
     if (isOpen) {
       document.body.style.overflow = 'hidden';
+      setShaderActive(true);
     }
 
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline();
+    tlRef.current?.kill();
+    const tl = gsap.timeline();
+    tlRef.current = tl;
 
-      if (isOpen) {
-        navWrap?.setAttribute('data-nav', 'open');
-        tl.set(navWrap, { display: 'block' })
-          .set(menu, { xPercent: 0 }, '<')
-          .fromTo(overlay, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45 }, '<')
-          .fromTo(
-            bgPanels,
-            { xPercent: 101 },
-            { xPercent: 0, stagger: 0.1, duration: 0.56 },
-            '<',
-          )
-          .fromTo(
-            menuLinks,
-            { yPercent: 140, rotate: 8, opacity: 0 },
-            { yPercent: 0, rotate: 0, opacity: 1, stagger: 0.055, duration: 0.62 },
-            '<+=0.26',
-          );
+    if (isOpen) {
+      navWrap?.setAttribute('data-nav', 'open');
+      tl.set(navWrap, { display: 'block' })
+        .set(menu, { xPercent: 0 }, '<')
+        .fromTo(overlay, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45 }, '<')
+        .fromTo(
+          bgPanels,
+          { xPercent: 101 },
+          { xPercent: 0, stagger: 0.1, duration: 0.56 },
+          '<',
+        )
+        .fromTo(
+          menuLinks,
+          { yPercent: 140, rotate: 8, opacity: 0 },
+          { yPercent: 0, rotate: 0, opacity: 1, stagger: 0.055, duration: 0.62 },
+          '<+=0.26',
+        );
 
-        if (fadeTargets.length) {
-          tl.fromTo(
-            fadeTargets,
-            { autoAlpha: 0, yPercent: 40 },
-            { autoAlpha: 1, yPercent: 0, stagger: 0.05, duration: 0.48 },
-            '<+=0.15',
-          );
-        }
-
-        // Gently bring in first ambient shape on mobile so it feels alive without needing mouse hover
-        if (defaultShape) {
-          defaultShape.classList.add('active');
-          tl.fromTo(
-            defaultShape.querySelectorAll('.sg-shape-el'),
-            { scale: 0.6, opacity: 0 },
-            { scale: 1, opacity: 1, duration: 0.7, stagger: 0.08, ease: 'back.out(1.4)' },
-            '<',
-          );
-        }
-      } else {
-        navWrap?.setAttribute('data-nav', 'closed');
-        tl.to(overlay, { autoAlpha: 0, duration: 0.32 })
-          .to(menu, { xPercent: 112, duration: 0.42, ease: 'power3.in' }, '<')
-          .set(navWrap, { display: 'none' });
+      if (fadeTargets.length) {
+        tl.fromTo(
+          fadeTargets,
+          { autoAlpha: 0, yPercent: 40 },
+          { autoAlpha: 1, yPercent: 0, stagger: 0.05, duration: 0.48 },
+          '<+=0.15',
+        );
       }
-    }, root);
+
+      // Gently bring in first ambient shape on mobile so it feels alive without needing mouse hover
+      if (defaultShape) {
+        defaultShape.classList.add('active');
+        tl.fromTo(
+          defaultShape.querySelectorAll('.sg-shape-el'),
+          { scale: 0.6, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.7, stagger: 0.08, ease: 'back.out(1.4)' },
+          '<',
+        );
+      }
+    } else {
+      navWrap?.setAttribute('data-nav', 'closed');
+
+      if (defaultShape) {
+        tl.to(
+          defaultShape.querySelectorAll('.sg-shape-el'),
+          {
+            scale: 0.7,
+            opacity: 0,
+            duration: 0.28,
+            stagger: 0.04,
+            ease: 'power2.in',
+            onComplete: () => defaultShape.classList.remove('active'),
+          },
+          0,
+        );
+      }
+
+      if (fadeTargets.length) {
+        tl.to(
+          fadeTargets,
+          { autoAlpha: 0, yPercent: 40, stagger: -0.04, duration: 0.28, ease: 'power2.in' },
+          0,
+        );
+      }
+
+      tl.to(
+        menuLinks,
+        {
+          yPercent: 140,
+          rotate: 8,
+          opacity: 0,
+          stagger: -0.045,
+          duration: 0.38,
+          ease: 'power2.in',
+        },
+        0.04,
+      )
+        .to(
+          [...bgPanels].reverse(),
+          {
+            xPercent: 101,
+            stagger: 0.09,
+            duration: 0.48,
+            ease: 'main',
+          },
+          0.14,
+        )
+        .to(overlay, { autoAlpha: 0, duration: 0.42, ease: 'power2.out' }, 0.22)
+        .set(navWrap, { display: 'none' })
+        .call(() => setShaderActive(false));
+    }
 
     return () => {
       document.body.style.overflow = prevOverflow;
-      ctx.revert();
     };
   }, [isOpen]);
 
@@ -216,7 +264,7 @@ export function SterlingGateKineticMenu({
             <div className="sg-backdrop-layer absolute inset-0 bg-gradient-to-b from-[#38bdf8] via-[#2563eb] to-[#0b1f66]" />
             <div className="sg-backdrop-layer absolute inset-0 bg-[#050811]">
               {/* Same ColorBends shader background from "Six disciplines. One engineer." section */}
-              {isOpen && (
+              {shaderActive && (
                 <div className="pointer-events-none absolute inset-0 opacity-65">
                   <ColorBends
                     colors={['#1e3fd8', '#f6f8ff', '#a5d8ff', '#38bdf8']}
