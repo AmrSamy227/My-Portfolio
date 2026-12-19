@@ -142,10 +142,26 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="group relative z-[120] inline-flex lg:hidden items-center gap-2.5 rounded-full border border-white/18 bg-[#080d1a]/88 py-1.5 pl-4 pr-2 text-xs font-medium text-[#f6f8ff] backdrop-blur-xl cursor-pointer transition-colors hover:border-[#38bdf8]/60"
+            className={[
+              'group relative z-[120] inline-flex lg:hidden items-center gap-2.5 rounded-full border py-1.5 pl-4 pr-1.5 text-xs font-medium text-[#f6f8ff] backdrop-blur-xl cursor-pointer transition-all duration-300',
+              menuOpen
+                ? 'border-[#38bdf8]/60 bg-[#0b1530]/95 shadow-[0_0_24px_-4px_rgba(56,189,248,0.5)]'
+                : 'border-white/18 bg-[#080d1a]/88 hover:border-[#38bdf8]/60 shadow-[0_10px_28px_-10px_rgba(30,63,216,0.45)]',
+            ].join(' ')}
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={menuOpen}
           >
+            {/* Subtle ambient sky-blue shimmer dot */}
+            <span
+              aria-hidden="true"
+              className={[
+                'size-1.5 rounded-full transition-all duration-300',
+                menuOpen
+                  ? 'bg-[#38bdf8] shadow-[0_0_10px_#38bdf8] scale-110'
+                  : 'bg-[#38bdf8]/80 animate-pulse',
+              ].join(' ')}
+            />
+
             <span className="relative inline-grid h-4 overflow-hidden leading-4">
               <span
                 className={[
@@ -157,7 +173,7 @@ export function Navbar() {
               </span>
               <span
                 className={[
-                  'transition-transform duration-300 ease-[cubic-bezier(0.65,0.01,0.05,0.99)] text-[#38bdf8]',
+                  'transition-transform duration-300 ease-[cubic-bezier(0.65,0.01,0.05,0.99)] text-[#7dd3fc]',
                   menuOpen ? '-translate-y-full' : 'translate-y-0',
                 ].join(' ')}
               >
@@ -165,24 +181,94 @@ export function Navbar() {
               </span>
             </span>
 
-            <span className="flex size-7 items-center justify-center rounded-full bg-white/10 text-[#f6f8ff]">
+            {/* Signature Orbital + 4-Point Star (✦) + Morphing Bars Icon */}
+            <span
+              className={[
+                'relative flex size-8 items-center justify-center rounded-full border transition-all duration-500 ease-[cubic-bezier(0.65,0.01,0.05,0.99)]',
+                menuOpen
+                  ? 'border-[#38bdf8]/70 bg-gradient-to-br from-[#1e3fd8] to-[#38bdf8] text-[#050811] shadow-[0_0_18px_rgba(56,189,248,0.65)]'
+                  : 'border-[#38bdf8]/25 bg-gradient-to-br from-[#1e3fd8]/35 via-[#0b1530] to-[#38bdf8]/20 text-[#f6f8ff] group-hover:border-[#38bdf8]/60',
+              ].join(' ')}
+            >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 16 16"
+                viewBox="0 0 24 24"
                 fill="none"
-                className={[
-                  'size-3.5 transition-transform duration-500 ease-[cubic-bezier(0.65,0.01,0.05,0.99)]',
-                  menuOpen ? 'rotate-[315deg] text-[#38bdf8]' : 'rotate-0',
-                ].join(' ')}
+                className="size-4.5 overflow-visible"
                 aria-hidden="true"
               >
-                <path
-                  d="M7.33333 16L7.33333 0L8.66667 0L8.66667 16L7.33333 16Z"
-                  fill="currentColor"
+                {/* Rotating dashed orbital ring */}
+                <motion.circle
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke={menuOpen ? '#ffffff' : '#38bdf8'}
+                  strokeWidth="1.15"
+                  strokeDasharray={menuOpen ? '63 0' : '18 8 6 8'}
+                  strokeLinecap="round"
+                  animate={{
+                    rotate: menuOpen ? 180 : 360,
+                    opacity: menuOpen ? 0.45 : 0.75,
+                  }}
+                  transition={
+                    menuOpen
+                      ? { duration: 0.55, ease: [0.22, 1, 0.36, 1] }
+                      : { rotate: { duration: 10, repeat: Infinity, ease: 'linear' } }
+                  }
+                  style={{ originX: '12px', originY: '12px' }}
                 />
-                <path
-                  d="M16 8.66667L0 8.66667L0 7.33333L16 7.33333L16 8.66667Z"
-                  fill="currentColor"
+
+                {/* Top kinetic bar -> rotates 45deg to form X */}
+                <motion.line
+                  x1="6.5"
+                  y1="9"
+                  x2="17.5"
+                  y2="9"
+                  stroke="currentColor"
+                  strokeWidth="1.85"
+                  strokeLinecap="round"
+                  animate={
+                    menuOpen
+                      ? { y: 3, rotate: 45, x1: 7, x2: 17 }
+                      : { y: 0, rotate: 0, x1: 6.5, x2: 17.5 }
+                  }
+                  transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+                  style={{ originX: '12px', originY: '9px' }}
+                />
+
+                {/* Bottom asymmetric bar -> expands & rotates -45deg to form X */}
+                <motion.line
+                  x1="9.5"
+                  y1="15"
+                  x2="17.5"
+                  y2="15"
+                  stroke={menuOpen ? 'currentColor' : '#7dd3fc'}
+                  strokeWidth="1.85"
+                  strokeLinecap="round"
+                  animate={
+                    menuOpen
+                      ? { y: -3, rotate: -45, x1: 7, x2: 17 }
+                      : { y: 0, rotate: 0, x1: 9.5, x2: 17.5 }
+                  }
+                  transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+                  style={{ originX: '12px', originY: '15px' }}
+                />
+
+                {/* Signature AMR 4-Point Star (✦) */}
+                <motion.path
+                  d="M6.2 13.4 L6.7 14.7 L8 15.2 L6.7 15.7 L6.2 17 L5.7 15.7 L4.4 15.2 L5.7 14.7 Z"
+                  fill={menuOpen ? '#ffffff' : '#38bdf8'}
+                  animate={
+                    menuOpen
+                      ? { scale: 0, opacity: 0, rotate: 90 }
+                      : { scale: [1, 1.25, 1], opacity: [0.85, 1, 0.85], rotate: [0, 45, 0] }
+                  }
+                  transition={
+                    menuOpen
+                      ? { duration: 0.2 }
+                      : { duration: 3.2, repeat: Infinity, ease: 'easeInOut' }
+                  }
+                  style={{ originX: '6.2px', originY: '15.2px' }}
                 />
               </svg>
             </span>
