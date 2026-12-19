@@ -5,6 +5,7 @@ import { StudioCursor } from './components/ui/StudioCursor';
 import { ScrollProgress } from './components/ui/ScrollProgress';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { MiniAmrAssistant } from './components/MiniAmrAssistant';
 import { Hero } from './sections/Hero';
 import { About } from './sections/About';
 import { Services } from './sections/Services';
@@ -97,6 +98,7 @@ export function App() {
             <RouteView />
           </main>
           <FooterInSubpages />
+          <MiniAmrAssistant />
           <Analytics />
         </div>
       </RouterProvider>
