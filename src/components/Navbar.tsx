@@ -181,94 +181,44 @@ export function Navbar() {
               </span>
             </span>
 
-            {/* Signature Orbital + 4-Point Star (✦) + Morphing Bars Icon */}
+            {/* Exact looping-stroke morphing hamburger-to-X icon */}
             <span
               className={[
-                'relative flex size-8 items-center justify-center rounded-full border transition-all duration-500 ease-[cubic-bezier(0.65,0.01,0.05,0.99)]',
+                'relative flex size-8 items-center justify-center rounded-full border transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]',
                 menuOpen
                   ? 'border-[#38bdf8]/70 bg-gradient-to-br from-[#1e3fd8] to-[#38bdf8] text-[#050811] shadow-[0_0_18px_rgba(56,189,248,0.65)]'
                   : 'border-[#38bdf8]/25 bg-gradient-to-br from-[#1e3fd8]/35 via-[#0b1530] to-[#38bdf8]/20 text-[#f6f8ff] group-hover:border-[#38bdf8]/60',
               ].join(' ')}
             >
               <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
+                viewBox="0 0 32 32"
                 fill="none"
-                className="size-4.5 overflow-visible"
                 aria-hidden="true"
+                className="size-5"
+                style={{
+                  transform: menuOpen ? 'rotate(-45deg)' : 'rotate(0deg)',
+                  transition: 'transform 600ms cubic-bezier(0.4, 0, 0.2, 1)',
+                }}
               >
-                {/* Rotating dashed orbital ring */}
-                <motion.circle
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke={menuOpen ? '#ffffff' : '#38bdf8'}
-                  strokeWidth="1.15"
-                  strokeDasharray={menuOpen ? '63 0' : '18 8 6 8'}
-                  strokeLinecap="round"
-                  animate={{
-                    rotate: menuOpen ? 180 : 360,
-                    opacity: menuOpen ? 0.45 : 0.75,
-                  }}
-                  transition={
-                    menuOpen
-                      ? { duration: 0.55, ease: [0.22, 1, 0.36, 1] }
-                      : { rotate: { duration: 10, repeat: Infinity, ease: 'linear' } }
-                  }
-                  style={{ originX: '12px', originY: '12px' }}
-                />
-
-                {/* Top kinetic bar -> rotates 45deg to form X */}
-                <motion.line
-                  x1="6.5"
-                  y1="9"
-                  x2="17.5"
-                  y2="9"
+                <path
+                  d="M27 10 13 10C10.8 10 9 8.2 9 6 9 3.5 10.8 2 13 2 15.2 2 17 3.8 17 6L17 26C17 28.2 18.8 30 21 30 23.2 30 25 28.2 25 26 25 23.8 23.2 22 21 22L7 22"
                   stroke="currentColor"
-                  strokeWidth="1.85"
+                  strokeWidth="2.8"
                   strokeLinecap="round"
-                  animate={
-                    menuOpen
-                      ? { y: 3, rotate: 45, x1: 7, x2: 17 }
-                      : { y: 0, rotate: 0, x1: 6.5, x2: 17.5 }
-                  }
-                  transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-                  style={{ originX: '12px', originY: '9px' }}
+                  strokeLinejoin="round"
+                  style={{
+                    strokeDasharray: menuOpen ? '20 300' : '12 63',
+                    strokeDashoffset: menuOpen ? -32.42 : 0,
+                    transition:
+                      'stroke-dasharray 600ms cubic-bezier(0.4, 0, 0.2, 1), stroke-dashoffset 600ms cubic-bezier(0.4, 0, 0.2, 1)',
+                  }}
                 />
-
-                {/* Bottom asymmetric bar -> expands & rotates -45deg to form X */}
-                <motion.line
-                  x1="9.5"
-                  y1="15"
-                  x2="17.5"
-                  y2="15"
+                <path
+                  d="M7 16 27 16"
                   stroke={menuOpen ? 'currentColor' : '#7dd3fc'}
-                  strokeWidth="1.85"
+                  strokeWidth="2.8"
                   strokeLinecap="round"
-                  animate={
-                    menuOpen
-                      ? { y: -3, rotate: -45, x1: 7, x2: 17 }
-                      : { y: 0, rotate: 0, x1: 9.5, x2: 17.5 }
-                  }
-                  transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-                  style={{ originX: '12px', originY: '15px' }}
-                />
-
-                {/* Signature AMR 4-Point Star (✦) */}
-                <motion.path
-                  d="M6.2 13.4 L6.7 14.7 L8 15.2 L6.7 15.7 L6.2 17 L5.7 15.7 L4.4 15.2 L5.7 14.7 Z"
-                  fill={menuOpen ? '#ffffff' : '#38bdf8'}
-                  animate={
-                    menuOpen
-                      ? { scale: 0, opacity: 0, rotate: 90 }
-                      : { scale: [1, 1.25, 1], opacity: [0.85, 1, 0.85], rotate: [0, 45, 0] }
-                  }
-                  transition={
-                    menuOpen
-                      ? { duration: 0.2 }
-                      : { duration: 3.2, repeat: Infinity, ease: 'easeInOut' }
-                  }
-                  style={{ originX: '6.2px', originY: '15.2px' }}
+                  strokeLinejoin="round"
                 />
               </svg>
             </span>
